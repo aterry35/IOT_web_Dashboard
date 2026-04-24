@@ -1,0 +1,7 @@
+detailed design.md
+.DS_Store
+*.local
+*.log
+node_modules/
+dist/
+build/

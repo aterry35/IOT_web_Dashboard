@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sense Dashboard Web Console</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand-cluster">
+          <div class="brand-kicker">Raspberry Pi operator console</div>
+          <h1>Sense Dashboard</h1>
+          <p>
+            A browser-based translation of the iOS control-room dashboard for
+            MQTT, Sense HAT telemetry, stream control, and live camera actions.
+          </p>
+        </div>
+        <div class="hero-status panel panel-compact" data-tint="blue">
+          <div class="panel-badge">Session</div>
+          <div class="session-summary">
+            <div>
+              <div class="eyebrow">Connection</div>
+              <div id="global-connection-text" class="hero-stat">Disconnected</div>
+              <div id="global-connection-detail" class="hero-subcopy">
+                Browser session idle
+              </div>
+            </div>
+            <div id="global-connection-pill" class="status-pill" data-state="disconnected">
+              Disconnected
+            </div>
+          </div>
+          <div class="hero-meta-row">
+            <div>
+              <div class="eyebrow">Messages in</div>
+              <div id="messages-in-count" class="meta-value">0</div>
+            </div>
+            <div>
+              <div class="eyebrow">Messages out</div>
+              <div id="messages-out-count" class="meta-value">0</div>
+            </div>
+            <div>
+              <div class="eyebrow">Queued</div>
+              <div id="queued-count" class="meta-value">0</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <nav class="tab-strip" aria-label="Dashboard sections">
+        <button class="tab-button active" data-tab="mqtt" aria-selected="true">
+          <span class="tab-title">MQTT</span>
+          <span class="tab-caption">Broker and session</span>
+        </button>
+        <button class="tab-button" data-tab="sense" aria-selected="false">
+          <span class="tab-title">Sense HAT</span>
+          <span class="tab-caption">Telemetry and controls</span>
+        </button>
+        <button class="tab-button" data-tab="publish" aria-selected="false">
+          <span class="tab-title">Publish</span>
+          <span class="tab-caption">Raw operator console</span>
+        </button>
+        <button class="tab-button" data-tab="rtsp" aria-selected="false">
+          <span class="tab-title">RTSP</span>
+          <span class="tab-caption">Stream orchestration</span>
+        </button>
+        <button class="tab-button" data-tab="cam" aria-selected="false">
+          <span class="tab-title">Cam</span>
+          <span class="tab-caption">HTTP view and motion</span>
+        </button>
+      </nav>
+
+      <main class="dashboard">
+        <section class="tab-panel active" data-tab-panel="mqtt">
+          <div class="section-grid">
+            <article class="panel" data-tint="blue">
+              <div class="panel-badge">Connection</div>
+              <div class="hero-layout">
+                <div>
+                  <div class="eyebrow">Broker session</div>
+                  <h2 id="mqtt-hero-title">Ready to connect</h2>
+                  <p id="mqtt-hero-detail" class="panel-copy">
+                    Configure the broker transport and open an MQTT-over-WebSocket
+                    session from the browser.
+                  </p>
+                </div>
+                <div class="hero-side">
+                  <div id="mqtt-status-pill" class="status-pill" data-state="disconnected">
+                    Disconnected
+                  </div>
+                  <div class="meta-stack">
+                    <div>
+                      <div class="eyebrow">WebSocket endpoint</div>
+                      <div id="mqtt-endpoint-preview" class="meta-value meta-break">
+                        ws://broker.local:9001/mqtt
+                      </div>
+                    </div>
+                    <div>
+                      <div class="eyebrow">Subscribed topics</div>
+                      <div id="mqtt-subscription-count" class="meta-value">0</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="control-row">
+                <button id="connect-btn" class="button-primary">Connect</button>
+                <button id="disconnect-btn" class="button-secondary">Disconnect</button>
+                <button id="reset-defaults-btn" class="button-ghost">Reset Defaults</button>
+                <button id="clear-log-btn" class="button-ghost">Clear Log</button>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="cyan">
+              <div class="panel-badge">Transport</div>
+              <div class="field-grid">
+                <label class="field-group">
+                  <span class="field-label">Broker host</span>
+                  <input id="broker-ip-input" type="text" autocomplete="off" />
+                </label>
+                <label class="field-group">
+                  <span class="field-label">WebSocket port</span>
+                  <input id="broker-port-input" type="number" inputmode="numeric" />
+                </label>
+                <label class="field-group">
+                  <span class="field-label">WebSocket path</span>
+                  <input id="broker-path-input" type="text" autocomplete="off" />
+                </label>
+                <label class="field-group">
+                  <span class="field-label">Transport</span>
+                  <select id="broker-protocol-input">
+                    <option value="ws">ws</option>
+                    <option value="wss">wss</option>
+                  </select>
+                </label>
+                <label class="field-group field-span">
+                  <span class="field-label">WebSocket subprotocol</span>
+                  <input id="broker-subprotocol-input" type="text" autocomplete="off" />
+                </label>
+              </div>
+              <p class="support-copy">
+                Browser clients use MQTT over WebSockets on port 9001. Raw MQTT TCP
+                remains available for non-browser clients on port 1884.
+              </p>
+            </article>
+
+            <article class="panel" data-tint="violet">
+              <div class="panel-badge">Endpoints</div>
+              <div class="field-grid">
+                <label class="field-group field-span">
+                  <span class="field-label">Stream URL</span>
+                  <input id="stream-url-input" type="text" autocomplete="off" />
+                  <span class="field-note">
+                    Use a browser-playable relay URL for live playback. Plain
+                    `rtsp://` links remain as reference config but cannot play
+                    directly in most browsers.
+                  </span>
+                </label>
+                <label class="field-group field-span">
+                  <span class="field-label">HTTP camera URL</span>
+                  <input id="camera-url-input" type="text" autocomplete="off" />
+                </label>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="amber">
+              <div class="panel-badge">Placeholder Flow</div>
+              <div class="hero-layout compact-hero">
+                <div>
+                  <div class="eyebrow">MVP exercise mode</div>
+                  <h2 id="demo-flow-state">Idle</h2>
+                  <p id="demo-flow-detail" class="panel-copy">
+                    Load a placeholder telemetry snapshot or run a looping demo so
+                    the dashboard can be exercised before the live broker and
+                    media endpoints are wired.
+                  </p>
+                </div>
+                <div id="demo-flow-pill" class="status-pill" data-state="disconnected">
+                  Idle
+                </div>
+              </div>
+              <div class="control-row">
+                <button id="load-demo-btn" class="button-primary">Load Demo State</button>
+                <button id="start-demo-btn" class="button-secondary">Start Demo Loop</button>
+                <button id="stop-demo-btn" class="button-ghost">Stop Loop</button>
+                <button id="clear-demo-btn" class="button-ghost">Clear Demo</button>
+              </div>
+              <ul class="support-list">
+                <li>Seeds Sense HAT telemetry, diagnostics, SmartCam status, and camera motion feedback.</li>
+                <li>Lets action cards and the raw publisher simulate known flows while MQTT is offline.</li>
+                <li>Keeps live transport assumptions visible instead of hiding the real integration gaps.</li>
+              </ul>
+            </article>
+
+            <article class="panel" data-tint="green">
+              <div class="panel-badge">Topic Map</div>
+              <div id="topic-map-grid" class="topic-map-grid"></div>
+            </article>
+
+            <article class="panel panel-wide" data-tint="rose">
+              <div class="panel-badge">Session Log</div>
+              <div id="session-log" class="log-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-tab-panel="sense">
+          <div class="section-grid">
+            <article class="panel" data-tint="cyan">
+              <div class="panel-badge">Live Feed</div>
+              <div class="hero-layout">
+                <div>
+                  <div class="eyebrow">Sense HAT status</div>
+                  <h2 id="sense-feed-state">Awaiting telemetry</h2>
+                  <p id="sense-feed-detail" class="panel-copy">
+                    Entering this tab will request a reading immediately and then
+                    repeat every 5 seconds while the tab remains active.
+                  </p>
+                </div>
+                <div class="hero-side">
+                  <div id="sense-mqtt-pill" class="status-pill" data-state="disconnected">
+                    MQTT idle
+                  </div>
+                  <div class="meta-stack">
+                    <div>
+                      <div class="eyebrow">Last update</div>
+                      <div id="sense-last-updated" class="meta-value">No data yet</div>
+                    </div>
+                    <div>
+                      <div class="eyebrow">Device state</div>
+                      <div id="sense-device-state" class="meta-value">idle</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="green">
+              <div class="panel-badge">Telemetry</div>
+              <div class="metric-grid">
+                <div class="metric-card" data-tone="cyan">
+                  <div class="metric-head">
+                    <div class="metric-icon">TP</div>
+                    <div class="metric-label">Temperature</div>
+                  </div>
+                  <div id="metric-temperature" class="metric-value">--</div>
+                </div>
+                <div class="metric-card" data-tone="blue">
+                  <div class="metric-head">
+                    <div class="metric-icon">HM</div>
+                    <div class="metric-label">Humidity</div>
+                  </div>
+                  <div id="metric-humidity" class="metric-value">--</div>
+                </div>
+                <div class="metric-card" data-tone="amber">
+                  <div class="metric-head">
+                    <div class="metric-icon">PR</div>
+                    <div class="metric-label">Pressure</div>
+                  </div>
+                  <div id="metric-pressure" class="metric-value">--</div>
+                </div>
+                <div class="metric-card" data-tone="violet">
+                  <div class="metric-head">
+                    <div class="metric-icon">OR</div>
+                    <div class="metric-label">Orientation</div>
+                  </div>
+                  <div id="metric-orientation" class="metric-value">--</div>
+                </div>
+                <div class="metric-card" data-tone="rose">
+                  <div class="metric-head">
+                    <div class="metric-icon">AC</div>
+                    <div class="metric-label">Accelerometer</div>
+                  </div>
+                  <div id="metric-accelerometer" class="metric-value">--</div>
+                </div>
+                <div class="metric-card" data-tone="green">
+                  <div class="metric-head">
+                    <div class="metric-icon">GY</div>
+                    <div class="metric-label">Gyroscope</div>
+                  </div>
+                  <div id="metric-gyroscope" class="metric-value">--</div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="violet">
+              <div class="panel-badge">Command Deck</div>
+              <div class="action-grid">
+                <button class="command-card" data-command="read_once">
+                  <span class="command-title">Read Once</span>
+                  <span class="command-subtitle">Request an immediate sensor reading</span>
+                </button>
+                <button class="command-card" data-command="blink">
+                  <span class="command-title">Blink</span>
+                  <span class="command-subtitle">Run the visual alert animation</span>
+                </button>
+                <button class="command-card" data-command="lights_off">
+                  <span class="command-title">Lights Off</span>
+                  <span class="command-subtitle">Turn off the Sense HAT LED matrix</span>
+                </button>
+                <button class="command-card" data-command="clear">
+                  <span class="command-title">Clear</span>
+                  <span class="command-subtitle">Clear the matrix without extra effects</span>
+                </button>
+              </div>
+              <div class="field-inline">
+                <label class="field-group field-grow">
+                  <span class="field-label">Show text</span>
+                  <input id="sense-show-text-input" type="text" autocomplete="off" />
+                </label>
+                <button id="sense-show-text-btn" class="button-primary">Publish Text</button>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="amber">
+              <div class="panel-badge">Snake</div>
+              <div class="hero-layout compact-hero">
+                <div>
+                  <div class="eyebrow">Game session</div>
+                  <h3 id="snake-state">Stopped</h3>
+                  <p id="snake-detail" class="panel-copy">
+                    Snake status shares the Sense HAT status topic and is isolated
+                    from non-snake command responses.
+                  </p>
+                </div>
+                <div class="control-column">
+                  <button id="snake-start-btn" class="button-primary">Start Snake</button>
+                  <button id="snake-stop-btn" class="button-secondary">Stop Snake</button>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel panel-wide" data-tint="rose">
+              <div class="panel-badge">Diagnostics</div>
+              <div class="diagnostics-grid">
+                <div class="diagnostic-card">
+                  <div class="eyebrow">Latest Sense HAT payload</div>
+                  <pre id="sense-last-payload" class="payload-viewer">No data received yet.</pre>
+                </div>
+                <div class="diagnostic-card">
+                  <div class="eyebrow">Latest monitor payload</div>
+                  <pre id="monitor-last-payload" class="payload-viewer">No diagnostics received yet.</pre>
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-tab-panel="publish">
+          <div class="section-grid">
+            <article class="panel" data-tint="violet">
+              <div class="panel-badge">Composer</div>
+              <div class="hero-layout compact-hero">
+                <div>
+                  <div class="eyebrow">Raw MQTT publisher</div>
+                  <h2 id="publish-hero-state">Disconnected</h2>
+                  <p id="publish-hero-detail" class="panel-copy">
+                    Use this surface as a protocol debugger for direct topic and
+                    payload testing.
+                  </p>
+                </div>
+                <div id="publish-connection-pill" class="status-pill" data-state="disconnected">
+                  Offline
+                </div>
+              </div>
+              <div class="field-grid">
+                <label class="field-group field-span">
+                  <span class="field-label">Topic</span>
+                  <input id="publish-topic-input" type="text" autocomplete="off" />
+                </label>
+                <label class="field-group field-span">
+                  <span class="field-label">Payload</span>
+                  <textarea id="publish-payload-input" rows="6"></textarea>
+                </label>
+              </div>
+              <div class="field-inline">
+                <div id="publish-payload-hint" class="support-copy">
+                  Payload looks like JSON.
+                </div>
+                <button id="publish-send-btn" class="button-primary">Publish Message</button>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="blue">
+              <div class="panel-badge">Quick Fill</div>
+              <div id="preset-grid" class="action-grid"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-tab-panel="rtsp">
+          <div class="section-grid">
+            <article class="panel" data-tint="blue">
+              <div class="panel-badge">Stream Ops</div>
+              <div class="hero-layout">
+                <div>
+                  <div class="eyebrow">SmartCam service</div>
+                  <h2 id="smartcam-service-state">Idle</h2>
+                  <p id="smartcam-service-detail" class="panel-copy">
+                    Start or stop the Pi-side stream over MQTT, then open the local
+                    browser viewer separately.
+                  </p>
+                </div>
+                <div class="hero-side">
+                  <div id="smartcam-service-pill" class="status-pill" data-state="disconnected">
+                    Offline
+                  </div>
+                  <div class="meta-stack">
+                    <div>
+                      <div class="eyebrow">Viewer state</div>
+                      <div id="smartcam-viewer-state" class="meta-value">Closed</div>
+                    </div>
+                    <div>
+                      <div class="eyebrow">Current source</div>
+                      <div id="smartcam-viewer-url" class="meta-value meta-break">
+                        Not open
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="cyan">
+              <div class="panel-badge">Viewer Input</div>
+              <div class="field-inline">
+                <label class="field-group field-grow">
+                  <span class="field-label">Stream URL</span>
+                  <input id="rtsp-url-input" type="text" autocomplete="off" />
+                </label>
+                <label class="field-group viewer-mode-group">
+                  <span class="field-label">Viewer mode</span>
+                  <select id="stream-viewer-mode-input">
+                    <option value="auto">Auto</option>
+                    <option value="image">MJPEG / Image</option>
+                    <option value="video">Video</option>
+                    <option value="frame">Page</option>
+                    <option value="handoff">External</option>
+                  </select>
+                </label>
+                <button id="start-stream-btn" class="button-primary">Start Stream</button>
+                <button id="stop-stream-btn" class="button-secondary">Stop Stream</button>
+              </div>
+              <div class="control-row">
+                <button id="open-stream-btn" class="button-primary">Open Viewer</button>
+                <button id="close-stream-btn" class="button-secondary">Close Viewer</button>
+                <button id="open-stream-external-btn" class="button-ghost">Open Source</button>
+              </div>
+              <p id="smartcam-stream-note" class="support-copy">
+                Embedded playback supports MJPEG/image, video, or page relay URLs.
+                Raw `rtsp://` opens as an external handoff.
+              </p>
+            </article>
+
+            <article class="panel panel-wide" data-tint="green">
+              <div class="panel-badge">Embedded Viewer</div>
+              <div id="smartcam-viewer-shell" class="viewer-shell">
+                <div class="viewer-placeholder">
+                  Open the viewer to embed a browser-compatible stream surface.
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="tab-panel" data-tab-panel="cam">
+          <div class="section-grid">
+            <article class="panel" data-tint="green">
+              <div class="panel-badge">Camera</div>
+              <div class="hero-layout">
+                <div>
+                  <div class="eyebrow">HTTP viewer</div>
+                  <h2 id="cam-page-state">Idle</h2>
+                  <p id="cam-page-detail" class="panel-copy">
+                    Load the camera page in an embedded browser surface and send
+                    pan or tilt commands only when you need them.
+                  </p>
+                </div>
+                <div class="hero-side">
+                  <div id="cam-page-pill" class="status-pill" data-state="disconnected">
+                    Viewer idle
+                  </div>
+                  <div class="meta-stack">
+                    <div>
+                      <div class="eyebrow">Loaded URL</div>
+                      <div id="cam-active-url" class="meta-value meta-break">Not open</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="cyan">
+              <div class="panel-badge">Viewer Controls</div>
+              <div class="field-inline">
+                <label class="field-group field-grow">
+                  <span class="field-label">HTTP camera URL</span>
+                  <input id="cam-url-input" type="text" autocomplete="off" />
+                </label>
+                <label class="field-group viewer-mode-group">
+                  <span class="field-label">Viewer mode</span>
+                  <select id="cam-viewer-mode-input">
+                    <option value="image">MJPEG / Image</option>
+                    <option value="frame">Page</option>
+                    <option value="video">Video</option>
+                    <option value="auto">Auto</option>
+                  </select>
+                </label>
+                <button id="cam-open-btn" class="button-primary">Open Viewer</button>
+                <button id="cam-reload-btn" class="button-secondary">Reload</button>
+                <button id="cam-stop-btn" class="button-ghost">Stop</button>
+                <button id="cam-external-btn" class="button-ghost">Open Source</button>
+              </div>
+            </article>
+
+            <article class="panel" data-tint="amber">
+              <div class="panel-badge">Pan / Tilt</div>
+              <div class="motion-pad">
+                <div></div>
+                <button id="cam-up-btn" class="motion-button">Up</button>
+                <div></div>
+                <button id="cam-left-btn" class="motion-button">Left</button>
+                <button id="cam-center-btn" class="motion-button motion-button-center">
+                  Hold
+                </button>
+                <button id="cam-right-btn" class="motion-button">Right</button>
+                <div></div>
+                <button id="cam-down-btn" class="motion-button">Down</button>
+                <div></div>
+              </div>
+              <p class="support-copy">
+                The Cam tab stays disconnected until a movement command is sent,
+                mirroring the mobile app behavior.
+              </p>
+            </article>
+
+            <article class="panel panel-wide" data-tint="rose">
+              <div class="panel-badge">Embedded Page</div>
+              <div id="cam-viewer-shell" class="viewer-shell">
+                <div class="viewer-placeholder">
+                  Load the HTTP camera page to view it here.
+                </div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer-note">
+        This browser build preserves the iOS dashboard structure and visual system
+        while adapting MQTT to WebSockets and live video to browser-compatible
+        playback.
+      </footer>
+    </div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
